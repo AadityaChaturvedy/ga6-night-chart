@@ -65,13 +65,18 @@ def _run_git(
     cmd.extend(["-c", f"http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}"])
   cmd.extend(args)
 
+  env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+  if github_token:
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_CONFIG_SYSTEM"] = "/dev/null"
+
   proc = subprocess.run(
       cmd,
       cwd=cwd,
       check=False,
       text=True,
       capture_output=True,
-      env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+      env=env,
   )
   if proc.returncode != 0:
     msg = _redact(proc.stderr.strip() or proc.stdout.strip(), github_token)
@@ -185,14 +190,18 @@ def publish(
   github_token = os.environ.get("GITHUB_TOKEN", "").strip() or None
 
   with tempfile.TemporaryDirectory(prefix="ga6_publish_") as tmp:
-    repo_dir = Path(tmp) / "repo"
+    tmp_path = Path(tmp)
+    repo_dir = tmp_path / "repo"
 
     remote_heads = _run_git(
-        ["ls-remote", "--heads", repo_url, branch], github_token=github_token
+        ["ls-remote", "--heads", repo_url, branch],
+        cwd=tmp_path,
+        github_token=github_token,
     )
     if remote_heads:
       _run_git(
           ["clone", "--depth=1", "--branch", branch, repo_url, str(repo_dir)],
+          cwd=tmp_path,
           github_token=github_token,
       )
       _run_git(["rm", "-rf", "--ignore-unmatch", "."], cwd=repo_dir)
