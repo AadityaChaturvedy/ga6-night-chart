@@ -1,0 +1,81 @@
+name: GA6 Night Chart Cloud Watcher
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode"
+        required: true
+        default: watch
+        type: choice
+        options:
+          - watch
+          - smoke_test
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ga6-night-chart-watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright (smoke test)
+        if: ${{ inputs.mode == 'smoke_test' }}
+        run: python3 -m pip install --quiet playwright
+
+      - name: Smoke test GA6 status, headless Chrome, publisher, and Gemini tool calling
+        if: ${{ inputs.mode == 'smoke_test' }}
+        env:
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZ_SIGN: ${{ secrets.GA6_QUIZ_SIGN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 ga6_core.py --check-status
+          python3 ga6_core.py --test-ga6
+          python3 ga6_core.py --check-save-ui
+          python3 publish.py --self-test
+          python3 cloud_solver.py --smoke-test
+
+      - name: Zero-token status watch loop (30s checks)
+        id: watch
+        if: ${{ inputs.mode != 'smoke_test' }}
+        env:
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZ_SIGN: ${{ secrets.GA6_QUIZ_SIGN }}
+        run: python3 watch_loop.py
+
+      - name: Install Playwright (when chart open or save needed)
+        if: ${{ inputs.mode != 'smoke_test' && steps.watch.outputs.action != 'none' }}
+        run: python3 -m pip install --quiet playwright
+
+      - name: Save GA6 exam score (save_only)
+        if: ${{ inputs.mode != 'smoke_test' && steps.watch.outputs.action == 'save_only' }}
+        env:
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZ_SIGN: ${{ secrets.GA6_QUIZ_SIGN }}
+        run: python3 ga6_core.py --save-only
+
+      - name: Solve and submit open night chart
+        if: ${{ inputs.mode != 'smoke_test' && steps.watch.outputs.action == 'solve' }}
+        env:
+          GA6_EMAIL: ${{ secrets.GA6_EMAIL }}
+          GA6_QUIZ_SIGN: ${{ secrets.GA6_QUIZ_SIGN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 cloud_solver.py
