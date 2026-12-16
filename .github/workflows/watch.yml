@@ -2,7 +2,7 @@ name: GA6 Night Chart Cloud Watcher
 
 on:
   schedule:
-    - cron: "*/20 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 330
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

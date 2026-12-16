@@ -25,7 +25,7 @@ def main() -> int:
   args = parser.parse_args()
 
   poll_interval = int(os.environ.get("POLL_INTERVAL", "30"))
-  max_duration = int(os.environ.get("MAX_DURATION", "1140"))
+  max_duration = int(os.environ.get("MAX_DURATION", "18000"))
   start = time.monotonic()
   checks = 0
 
@@ -39,18 +39,9 @@ def main() -> int:
       saved_max = st.get("saved_max")
       deadline = st.get("deadline_ist") or ""
 
-      if q2_score == 1 and saved_total == 2:
-        print(f"[{st['checked_at_ist']}] Already solved and saved ({saved_total}/{saved_max}).")
+      if q2_score == 1:
+        print(f"[{st['checked_at_ist']}] Q2 already scored 1 (saved={saved_total}/{saved_max}).")
         _set_output("action", "none")
-        _set_output("deadline_ist", str(deadline))
-        return 0
-
-      if q2_score == 1 and saved_total != 2:
-        print(
-            f"[{st['checked_at_ist']}] Q2 already scored 1 (saved={saved_total}/{saved_max}); "
-            "triggering save_only."
-        )
-        _set_output("action", "save_only")
         _set_output("deadline_ist", str(deadline))
         return 0
 

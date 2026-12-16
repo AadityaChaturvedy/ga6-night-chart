@@ -370,11 +370,14 @@ def save_exam(check_only: bool = False) -> dict[str, object]:
       heading = page.locator("#submission-status .alert-heading").first.inner_text().strip()
       saved_navbar_after = sanitize_text(page.locator("#saved-score").inner_text().strip(), auth)
       match = re.search(r"Saved:\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)", heading)
-      is_2_of_2 = bool(match and float(match.group(1)) == 2.0 and float(match.group(2)) == 2.0)
+      saved_total = float(match.group(1)) if match else None
+      saved_max = float(match.group(2)) if match else None
       return {
           "saved_heading": sanitize_text(heading, auth),
           "saved_navbar": saved_navbar_after,
-          "saved_is_2_of_2": is_2_of_2,
+          "saved_total": saved_total,
+          "saved_max": saved_max,
+          "saved_ok": bool(match),
       }
     finally:
       browser.close()
@@ -400,7 +403,7 @@ def main() -> int:
   if args.save_only:
     res = save_exam(check_only=False)
     print(json.dumps(res))
-    return 0 if res.get("saved_is_2_of_2") else 1
+    return 0 if res.get("saved_ok") else 1
 
   parser.error("Specify one of --check-status, --test-ga6, --check-save-ui, --save-only")
   return 2

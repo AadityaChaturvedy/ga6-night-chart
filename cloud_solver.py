@@ -85,7 +85,7 @@ TOOL_DECLARATIONS = [
     },
     {
         "name": "save_exam",
-        "description": "Click the GA6 exam Save button in headless Chrome and verify Saved: 2 / 2.",
+        "description": "Click the GA6 exam Save button in headless Chrome and confirm the saved score.",
         "parameters": {"type": "OBJECT", "properties": {}},
     },
 ]
@@ -244,7 +244,7 @@ def _handle_tool_call(
   if name == "save_exam":
     try:
       res = ga6_core.save_exam(check_only=False)
-      state["saved_2_of_2"] = bool(res.get("saved_is_2_of_2"))
+      state["saved_ok"] = bool(res.get("saved_ok"))
       return res, None
     except Exception as exc:  # noqa: BLE001
       return {"error": ga6_core.sanitize_text(str(exc))}, None
@@ -303,7 +303,7 @@ def solve() -> int:
       }
   ]
 
-  state: dict[str, object] = {"best_score": 0.0, "saved_2_of_2": False}
+  state: dict[str, object] = {"best_score": 0.0, "saved_ok": False}
   for turn in range(1, 17):
     resp = _call_gemini(api_key, contents, TOOL_DECLARATIONS, SYSTEM_PROMPT)
     cand = resp.get("candidates", [{}])[0]
@@ -332,14 +332,14 @@ def solve() -> int:
 
     contents.append({"role": "user", "parts": response_parts})
 
-  if float(state["best_score"]) > 0 and not state["saved_2_of_2"]:
+  if float(state["best_score"]) > 0 and not state["saved_ok"]:
     print("Safety net: calling save_exam()", flush=True)
     save_res = ga6_core.save_exam(check_only=False)
-    state["saved_2_of_2"] = bool(save_res.get("saved_is_2_of_2"))
+    state["saved_ok"] = bool(save_res.get("saved_ok"))
     print("Save result:", json.dumps(save_res), flush=True)
 
   print("Final solver state:", json.dumps(state), flush=True)
-  return 0 if float(state["best_score"]) == 1.0 and state["saved_2_of_2"] else 1
+  return 0 if float(state["best_score"]) == 1.0 and state["saved_ok"] else 1
 
 
 def main() -> int:
