@@ -1,0 +1,7 @@
+1. Open the chart page.
+2. Select "Week 1" from the dropdown.
+3. Click each of the buttons D01 through D06 to reveal the tooltip.
+4. Read the integer value from the tooltip image.
+5. Select "Week 2" from the dropdown.
+6. Click each of the buttons D07 through D12 to reveal the tooltip.
+7. Read the integer value from the tooltip image.
