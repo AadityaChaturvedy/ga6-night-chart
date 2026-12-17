@@ -36,7 +36,7 @@ jobs:
 
       - name: Install Playwright (smoke test)
         if: ${{ inputs.mode == 'smoke_test' }}
-        run: python3 -m pip install --quiet playwright
+        run: python3 -m pip install --quiet playwright pillow
 
       - name: Smoke test GA6 status, headless Chrome, publisher, and Gemini tool calling
         if: ${{ inputs.mode == 'smoke_test' }}
@@ -62,7 +62,7 @@ jobs:
 
       - name: Install Playwright (when chart open or save needed)
         if: ${{ inputs.mode != 'smoke_test' && steps.watch.outputs.action != 'none' }}
-        run: python3 -m pip install --quiet playwright
+        run: python3 -m pip install --quiet playwright pillow
 
       - name: Save GA6 exam score (save_only)
         if: ${{ inputs.mode != 'smoke_test' && steps.watch.outputs.action == 'save_only' }}

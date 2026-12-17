@@ -183,7 +183,24 @@ def capture_chart(work_dir: Path) -> dict[str, object]:
     browser = launch_chrome(p)
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     context.add_init_script(
-        f"localStorage.setItem('user', {json.dumps(json.dumps(auth))});"
+        f"localStorage.setItem('user', {json.dumps(json.dumps(auth))});\n"
+        """(() => {
+          window.__canvasTextLog = [];
+          const proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype;
+          if (!proto) return;
+          for (const fn of ['fillText', 'strokeText']) {
+            const orig = proto[fn];
+            if (typeof orig !== 'function') continue;
+            proto[fn] = function(text, x, y, ...rest) {
+              try {
+                if (window.__canvasTextLog.length < 5000) {
+                  window.__canvasTextLog.push({ text: String(text), x: Number(x), y: Number(y) });
+                }
+              } catch {}
+              return orig.call(this, text, x, y, ...rest);
+            };
+          }
+        })();"""
     )
     page = context.new_page()
 
@@ -285,6 +302,7 @@ def capture_chart(work_dir: Path) -> dict[str, object]:
         scripts,
         svgs,
         canvases,
+        canvas_texts: (window.__canvasTextLog || []).slice(0, 1000),
         libs
       };
     }""")
@@ -297,6 +315,7 @@ def capture_chart(work_dir: Path) -> dict[str, object]:
       "scripts": json.loads(sanitize_text(json.dumps(dom_info.get("scripts", [])), auth)),
       "svgs": json.loads(sanitize_text(json.dumps(dom_info.get("svgs", [])), auth)),
       "canvases": dom_info.get("canvases", []),
+      "canvas_texts": json.loads(sanitize_text(json.dumps(dom_info.get("canvas_texts", [])), auth)),
       "libs": json.loads(sanitize_text(json.dumps(dom_info.get("libs", {}), default=str), auth)),
       "network_responses": captured_responses,
   }
@@ -308,6 +327,7 @@ def capture_chart(work_dir: Path) -> dict[str, object]:
       "dump": str(dump_path),
       "svg_count": len(dump["svgs"]),
       "canvas_count": len(dump["canvases"]),
+      "canvas_text_count": len(dump["canvas_texts"]),
       "script_count": len(dump["scripts"]),
       "network_count": len(captured_responses),
       "detected_libs": sorted(dump["libs"].keys()),
